@@ -1,0 +1,42 @@
+{
+  "config": {
+    "index": "dense-bge-m3-300",
+    "k_chunks": 10,
+    "llm": "deepseek-flash"
+  },
+  "n": 10,
+  "accuracy": 0.3,
+  "verdicts": {
+    "correct": 3,
+    "refused": 7
+  },
+  "context_page_recall": 0.1,
+  "citation_precision": 0.1111111111111111,
+  "citation_recall": 0.1,
+  "by_type": {
+    "domain-relevant": {
+      "n": 4,
+      "accuracy": 0.0
+    },
+    "metrics-generated": {
+      "n": 4,
+      "accuracy": 0.5
+    },
+    "novel-generated": {
+      "n": 2,
+      "accuracy": 0.5
+    }
+  },
+  "latency_s": {
+    "median": 4.0372085999988485,
+    "p90": 6.451947699970333
+  },
+  "cost_usd_per_query": {
+    "answer": 0.00153852,
+    "judge": 0.00021276
+  },
+  "tokens_per_query": {
+    "in": 3240.4,
+    "out": 472
+  }
+}

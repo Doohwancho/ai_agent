@@ -1,0 +1,70 @@
+{
+  "index": "dense-bge-m3-300",
+  "n": 150,
+  "overall": {
+    "page_recall@1": 0.17666666666666667,
+    "page_hit@1": 0.18666666666666668,
+    "doc_hit@1": 0.6333333333333333,
+    "page_recall@5": 0.33666666666666667,
+    "page_hit@5": 0.36666666666666664,
+    "doc_hit@5": 0.9066666666666666,
+    "page_recall@10": 0.4166666666666667,
+    "page_hit@10": 0.46,
+    "doc_hit@10": 0.9533333333333334,
+    "page_recall@20": 0.5833333333333334,
+    "page_hit@20": 0.6333333333333333,
+    "doc_hit@20": 0.98,
+    "mrr": 0.2753782870271857
+  },
+  "by_type": {
+    "domain-relevant": {
+      "page_recall@1": 0.11,
+      "page_hit@1": 0.12,
+      "doc_hit@1": 0.62,
+      "page_recall@5": 0.19,
+      "page_hit@5": 0.2,
+      "doc_hit@5": 0.84,
+      "page_recall@10": 0.25,
+      "page_hit@10": 0.26,
+      "doc_hit@10": 0.92,
+      "page_recall@20": 0.32,
+      "page_hit@20": 0.36,
+      "doc_hit@20": 0.96,
+      "mrr": 0.16561041314877714
+    },
+    "metrics-generated": {
+      "page_recall@1": 0.16,
+      "page_hit@1": 0.18,
+      "doc_hit@1": 0.62,
+      "page_recall@5": 0.4,
+      "page_hit@5": 0.46,
+      "doc_hit@5": 0.94,
+      "page_recall@10": 0.5,
+      "page_hit@10": 0.6,
+      "doc_hit@10": 0.98,
+      "page_recall@20": 0.75,
+      "page_hit@20": 0.84,
+      "doc_hit@20": 0.98,
+      "mrr": 0.31120772572103167
+    },
+    "novel-generated": {
+      "page_recall@1": 0.26,
+      "page_hit@1": 0.26,
+      "doc_hit@1": 0.66,
+      "page_recall@5": 0.42,
+      "page_hit@5": 0.44,
+      "doc_hit@5": 0.94,
+      "page_recall@10": 0.5,
+      "page_hit@10": 0.52,
+      "doc_hit@10": 0.96,
+      "page_recall@20": 0.68,
+      "page_hit@20": 0.7,
+      "doc_hit@20": 1.0,
+      "mrr": 0.3493167222117482
+    }
+  },
+  "latency_ms_per_query": {
+    "embed": 6.542971999927734,
+    "search": 0.5725366666835422
+  }
+}

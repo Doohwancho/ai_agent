@@ -1,0 +1,41 @@
+[project]
+name = "ragbench"
+version = "0.1.0"
+description = "Enterprise PDF RAG experiments with page-level evaluation"
+requires-python = ">=3.12"
+dependencies = [
+    "datasets>=3.0",
+    "huggingface-hub>=0.26",
+    "pymupdf>=1.25",
+    "faiss-cpu>=1.9",
+    "sentence-transformers>=3.3",
+    "torch>=2.7",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "tqdm>=4.66",
+    "requests>=2.32",
+]
+
+[project.scripts]
+ragbench = "ragbench.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+# RTX 50xx (Blackwell, sm_120) needs CUDA 12.8+ PyTorch wheels.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
