@@ -1,0 +1,47 @@
+{
+  "config": {
+    "retriever": "bm25",
+    "route": true,
+    "context": "chunks",
+    "rerank": false,
+    "k_candidates": 200,
+    "k_context": 10,
+    "rerank_weight": 0.7
+  },
+  "name": "bm25+route+chunks+c200-k10",
+  "n": 150,
+  "retrieval": {
+    "page_recall@1": 0.13333333333333333,
+    "page_hit@1": 0.14,
+    "doc_hit@1": 0.82,
+    "page_recall@5": 0.2633333333333333,
+    "page_hit@5": 0.29333333333333333,
+    "doc_hit@5": 0.9666666666666667,
+    "page_recall@10": 0.37333333333333335,
+    "page_hit@10": 0.4066666666666667,
+    "doc_hit@10": 0.9666666666666667,
+    "page_recall@20": 0.51,
+    "page_hit@20": 0.5666666666666667,
+    "doc_hit@20": 0.9733333333333334,
+    "mrr": 0.23113920982887065
+  },
+  "context_recall": 0.32666666666666666,
+  "latency_s": {
+    "median": 0.8511402999865822,
+    "p90": 1.1696745000081137
+  },
+  "cost_usd_per_query": {
+    "retrieval": 0.000394074
+  },
+  "by_type": {
+    "domain-relevant": {
+      "page_recall@5": 0.2
+    },
+    "metrics-generated": {
+      "page_recall@5": 0.25
+    },
+    "novel-generated": {
+      "page_recall@5": 0.34
+    }
+  }
+}

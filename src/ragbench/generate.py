@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from ragbench.index import Hit
+from typing import Sequence
+
 from ragbench.llm import LLM, LLMResult
 
 ANSWER_SYSTEM = """You answer questions about company financial filings using ONLY the provided excerpts.
@@ -30,14 +31,15 @@ Verdicts:
 Reply in json: {"verdict": "correct" | "incorrect" | "refused", "reason": "one sentence"}"""
 
 
-def format_context(hits: list[Hit]) -> str:
+def format_context(hits: Sequence) -> str:
+    """`hits` are context items with doc, page and text attributes."""
     blocks = []
     for i, h in enumerate(hits, 1):
         blocks.append(f"[excerpt {i}] doc={h.doc} page_index={h.page}\n{h.text}")
     return "\n\n".join(blocks)
 
 
-def answer(llm: LLM, question: str, hits: list[Hit]) -> LLMResult:
+def answer(llm: LLM, question: str, hits: Sequence) -> LLMResult:
     user = f"Excerpts:\n\n{format_context(hits)}\n\nQuestion: {question}"
     return llm.json_call(ANSWER_SYSTEM, user)
 

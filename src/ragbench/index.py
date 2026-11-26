@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import dataclass
 from pathlib import Path
 
 import faiss
@@ -68,33 +67,3 @@ def build_index(name: str = "dense-bge-m3-300", size: int = 300, overlap: int = 
         )
     )
     return out
-
-
-@dataclass
-class Hit:
-    doc: str
-    page: int
-    chunk: int
-    text: str
-    score: float
-
-
-class DenseRetriever:
-    def __init__(self, name: str = "dense-bge-m3-300", model=None):
-        d = INDEX_DIR / name
-        self.index = faiss.read_index(str(d / "faiss.index"))
-        self.chunks = read_jsonl(d / "chunks.jsonl")
-        self.model = model or load_encoder()
-
-    def embed_queries(self, queries: list[str]) -> np.ndarray:
-        return self.model.encode(queries, batch_size=32, normalize_embeddings=True, convert_to_numpy=True).astype(np.float32)
-
-    def search_vectors(self, qvecs: np.ndarray, k: int) -> list[list[Hit]]:
-        scores, ids = self.index.search(qvecs, k)
-        out = []
-        for row_s, row_i in zip(scores, ids):
-            out.append([Hit(**self.chunks[i], score=float(s)) for s, i in zip(row_s, row_i) if i >= 0])
-        return out
-
-    def search(self, query: str, k: int = 30) -> list[Hit]:
-        return self.search_vectors(self.embed_queries([query]), k)[0]

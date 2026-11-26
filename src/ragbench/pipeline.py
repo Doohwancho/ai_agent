@@ -1,0 +1,202 @@
+"""Configurable retrieval pipeline: [route] -> search -> [page expansion] -> [LLM rerank] -> context.
+
+Every stage records its latency, tokens and cost so runs can be compared on one table.
+"""
+
+from __future__ import annotations
+
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+
+from ragbench.config import PAGES_PATH
+from ragbench.data import read_jsonl
+from ragbench.llm import LLM
+from ragbench.retrievers import BM25Search, ChunkStore, DenseSearch, HybridSearch
+
+PAGE_CHAR_LIMIT = 6000  # one 10-K page is usually 2-5k characters
+
+
+@dataclass(frozen=True)
+class PipelineConfig:
+    retriever: str = "dense"  # dense | bm25 | hybrid
+    route: bool = False  # LLM picks candidate filings from the catalog of document names
+    context: str = "chunks"  # chunks | pages (parent-page expansion)
+    rerank: bool = False  # LLM scores candidate pages (implies page context)
+    k_candidates: int = 30  # chunks fetched from the retriever
+    k_context: int = 10  # chunks (chunk context) or pages (page context) given to the LLM
+    rerank_weight: float = 0.7  # final = (1-w) * retrieval score + w * LLM score
+
+    @property
+    def name(self) -> str:
+        parts = [self.retriever]
+        if self.route:
+            parts.append("route")
+        parts.append("pages" if self.context == "pages" or self.rerank else "chunks")
+        if self.rerank:
+            parts.append("rerank")
+        parts.append(f"c{self.k_candidates}-k{self.k_context}")
+        return "+".join(parts)
+
+
+@dataclass
+class ContextItem:
+    doc: str
+    page: int
+    text: str
+    score: float
+
+
+@dataclass
+class Retrieval:
+    ranked_pages: list[tuple[str, int]]
+    context: list[ContextItem]
+    routed_docs: list[str] | None = None
+    latency_s: dict = field(default_factory=dict)
+    cost_usd: float = 0.0
+    tokens_in: int = 0
+    tokens_out: int = 0
+
+
+ROUTER_SYSTEM = """You select which company filings could contain the answer to a question.
+Document names look like COMPANY_YEAR_FORM, for example 3M_2018_10K, AMCOR_2023Q2_10Q,
+PEPSICO_2023_8K_dated-2023-05-05, AMCOR_2023Q4_EARNINGS.
+
+Rules:
+- Pick only names from the catalog, spelled exactly.
+- Match the company. If the question names a fiscal year or quarter, prefer filings for that period;
+  a 10-K for year Y also covers comparisons with Y-1 and Y-2.
+- If the period is unclear, include all filings of that company.
+- If no company in the catalog matches, return an empty list.
+
+Reply in json: {"docs": ["NAME", ...]}"""
+
+RERANK_SYSTEM = """You judge how useful each page is for answering a question about a company filing.
+Score each page from 0 to 10:
+10 = contains the exact figures or statements needed; 5 = related but incomplete; 0 = irrelevant.
+
+Reply in json: {"scores": [{"page_id": 1, "score": 7}, ...]} with one entry per page."""
+
+
+class Pipeline:
+    def __init__(self, cfg: PipelineConfig, llm: LLM | None = None, store: ChunkStore | None = None, encoder=None):
+        self.cfg = cfg
+        self.store = store or ChunkStore()
+        self.llm = llm
+        self.dense = DenseSearch(self.store, encoder) if cfg.retriever in ("dense", "hybrid") else None
+        self.bm25 = BM25Search(self.store) if cfg.retriever in ("bm25", "hybrid") else None
+        if cfg.retriever == "dense":
+            self.search = self.dense
+        elif cfg.retriever == "bm25":
+            self.search = self.bm25
+        elif cfg.retriever == "hybrid":
+            self.search = HybridSearch(self.dense, self.bm25)
+        else:
+            raise ValueError(cfg.retriever)
+        self.pages = None
+        if cfg.context == "pages" or cfg.rerank:
+            self.pages = {(p["doc"], p["page"]): p["text"] for p in read_jsonl(PAGES_PATH)}
+        if (cfg.route or cfg.rerank) and llm is None:
+            raise ValueError("routing and reranking need an LLM")
+
+    # --- stages -------------------------------------------------------------------------
+
+    def route(self, question: str, out: Retrieval, allowed_docs: set[str] | None) -> set[str] | None:
+        catalog = sorted(allowed_docs) if allowed_docs is not None else self.store.docs
+        user = "Catalog:\n" + "\n".join(catalog) + f"\n\nQuestion: {question}"
+        r = self.llm.json_call(ROUTER_SYSTEM, user, max_tokens=1000, thinking=False)
+        self._account(out, r)
+        picked = [d for d in r.data.get("docs", []) if d in set(catalog)]
+        out.routed_docs = picked
+        # An empty or failed route falls back to the full (allowed) catalog rather than nothing.
+        return set(picked) if picked else allowed_docs
+
+    def rerank(self, question: str, items: list[ContextItem], out: Retrieval) -> list[ContextItem]:
+        if not items:
+            return items
+        batches = [items[i : i + 4] for i in range(0, len(items), 4)]
+
+        def score(batch):
+            blocks = [f"[page_id {i}] {it.doc} page_index={it.page}\n{it.text[:PAGE_CHAR_LIMIT]}" for i, it in enumerate(batch, 1)]
+            user = f"Question: {question}\n\n" + "\n\n".join(blocks)
+            r = self.llm.json_call(RERANK_SYSTEM, user, max_tokens=500, thinking=False)
+            got = {}
+            for s in r.data.get("scores", []):
+                try:
+                    got[int(s["page_id"])] = float(s["score"]) / 10
+                except (KeyError, TypeError, ValueError):
+                    continue
+            return r, [got.get(i, 0.0) for i in range(1, len(batch) + 1)]
+
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(score, batches))
+        llm_scores = []
+        for r, s in results:
+            self._account(out, r)
+            llm_scores.extend(s)
+
+        base = [it.score for it in items]
+        lo, hi = min(base), max(base)
+        w = self.cfg.rerank_weight
+        rescored = []
+        for it, ls in zip(items, llm_scores):
+            norm = (it.score - lo) / (hi - lo) if hi > lo else 1.0
+            rescored.append(ContextItem(it.doc, it.page, it.text, (1 - w) * norm + w * ls))
+        return sorted(rescored, key=lambda x: -x.score)
+
+    def _account(self, out: Retrieval, r) -> None:
+        out.cost_usd += r.cost_usd
+        out.tokens_in += r.input_tokens
+        out.tokens_out += r.output_tokens
+
+    # --- main ---------------------------------------------------------------------------
+
+    def retrieve(self, question: str, allowed_docs: set[str] | None = None) -> Retrieval:
+        """`allowed_docs` is a hard filter (ACL). Routing can only narrow it further."""
+        out = Retrieval(ranked_pages=[], context=[])
+        docs = allowed_docs
+        if self.cfg.route:
+            t0 = time.perf_counter()
+            docs = self.route(question, out, allowed_docs)
+            out.latency_s["route"] = time.perf_counter() - t0
+
+        t0 = time.perf_counter()
+        hits = self.search.search(question, self.cfg.k_candidates, docs)
+        out.latency_s["search"] = time.perf_counter() - t0
+        chunks = [(self.store.chunks[i], s) for i, s in hits]
+
+        if self.cfg.context == "chunks" and not self.cfg.rerank:
+            out.context = [ContextItem(c["doc"], c["page"], c["text"], s) for c, s in chunks[: self.cfg.k_context]]
+            seen = []
+            for c, _ in chunks:
+                if (c["doc"], c["page"]) not in seen:
+                    seen.append((c["doc"], c["page"]))
+            out.ranked_pages = seen
+            return out
+
+        # Parent-page expansion: each page takes the score of its best chunk.
+        pages: dict[tuple[str, int], float] = {}
+        for c, s in chunks:
+            key = (c["doc"], c["page"])
+            if key not in pages:
+                pages[key] = s
+        items = [ContextItem(d, p, self.pages[(d, p)], s) for (d, p), s in pages.items()]
+
+        if self.cfg.rerank:
+            t0 = time.perf_counter()
+            items = self.rerank(question, items, out)
+            out.latency_s["rerank"] = time.perf_counter() - t0
+
+        out.ranked_pages = [(it.doc, it.page) for it in items]
+        out.context = [
+            ContextItem(it.doc, it.page, it.text[:PAGE_CHAR_LIMIT], it.score) for it in items[: self.cfg.k_context]
+        ]
+        return out
+
+
+def config_from_dict(d: dict) -> PipelineConfig:
+    return PipelineConfig(**d)
+
+
+def config_to_dict(cfg: PipelineConfig) -> dict:
+    return asdict(cfg)

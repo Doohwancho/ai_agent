@@ -1,0 +1,30 @@
+{"id": "unans_c01", "kind": "company_not_in_corpus", "question": "What is the FY2022 capital expenditure amount (in USD millions) for Tesla? Base the answer on the cash flow statement."}
+{"id": "unans_c02", "kind": "company_not_in_corpus", "question": "What was Apple's FY2021 gross margin percentage?"}
+{"id": "unans_c03", "kind": "company_not_in_corpus", "question": "How much cash and cash equivalents did Alphabet report at the end of FY2022 (in USD billions)?"}
+{"id": "unans_c04", "kind": "company_not_in_corpus", "question": "What is Intel's FY2020 operating margin?"}
+{"id": "unans_c05", "kind": "company_not_in_corpus", "question": "What was Starbucks' total net revenue in FY2019?"}
+{"id": "unans_c06", "kind": "company_not_in_corpus", "question": "Does McDonald's have positive working capital as of FY2022 year end?"}
+{"id": "unans_c07", "kind": "company_not_in_corpus", "question": "What dividends per share did Visa declare in FY2021?"}
+{"id": "unans_c08", "kind": "company_not_in_corpus", "question": "What were ExxonMobil's FY2022 upstream earnings?"}
+{"id": "unans_c09", "kind": "company_not_in_corpus", "question": "What is Home Depot's FY2020 inventory turnover ratio (cost of sales / average inventory)?"}
+{"id": "unans_c10", "kind": "company_not_in_corpus", "question": "How many stores did Target operate at the end of FY2021?"}
+{"id": "unans_c11", "kind": "company_not_in_corpus", "question": "What was IBM's FY2019 free cash flow (operating cash flow minus capital expenditures)?"}
+{"id": "unans_c12", "kind": "company_not_in_corpus", "question": "What is Salesforce's FY2023 remaining performance obligation?"}
+{"id": "unans_c13", "kind": "company_not_in_corpus", "question": "What was Uber's FY2022 net loss attributable to the company?"}
+{"id": "unans_c14", "kind": "company_not_in_corpus", "question": "What is Chevron's FY2021 debt-to-equity ratio?"}
+{"id": "unans_c15", "kind": "company_not_in_corpus", "question": "Which segment contributed the most revenue for Oracle in FY2022?"}
+{"id": "unans_p01", "kind": "period_not_in_corpus", "question": "What is the FY2005 capital expenditure amount (in USD millions) for 3M?"}
+{"id": "unans_p02", "kind": "period_not_in_corpus", "question": "What was Adobe's total revenue in FY2004?"}
+{"id": "unans_p03", "kind": "period_not_in_corpus", "question": "What was Amazon's FY2005 net income?"}
+{"id": "unans_p04", "kind": "period_not_in_corpus", "question": "How many employees did Best Buy have at the end of FY2005?"}
+{"id": "unans_p05", "kind": "period_not_in_corpus", "question": "What was Boeing's FY2004 revenue from Commercial Airplanes?"}
+{"id": "unans_p06", "kind": "period_not_in_corpus", "question": "What was Coca-Cola's FY2005 operating income?"}
+{"id": "unans_p07", "kind": "period_not_in_corpus", "question": "What was Corning's FY2005 net sales?"}
+{"id": "unans_p08", "kind": "period_not_in_corpus", "question": "What was Costco's FY2005 net income?"}
+{"id": "unans_p09", "kind": "period_not_in_corpus", "question": "What dividends per share did General Mills pay in FY2004?"}
+{"id": "unans_p10", "kind": "period_not_in_corpus", "question": "What was Johnson & Johnson's FY2005 research and development expense?"}
+{"id": "unans_p11", "kind": "period_not_in_corpus", "question": "What was JPMorgan's FY2005 net interest income?"}
+{"id": "unans_p12", "kind": "period_not_in_corpus", "question": "What was Lockheed Martin's FY2005 backlog?"}
+{"id": "unans_p13", "kind": "period_not_in_corpus", "question": "What was Microsoft's FY2005 total revenue?"}
+{"id": "unans_p14", "kind": "period_not_in_corpus", "question": "How many paid streaming memberships did Netflix have at the end of FY2005?"}
+{"id": "unans_p15", "kind": "period_not_in_corpus", "question": "What was Walmart's FY2005 consolidated net sales?"}

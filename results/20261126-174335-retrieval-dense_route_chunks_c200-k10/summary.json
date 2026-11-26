@@ -1,0 +1,47 @@
+{
+  "config": {
+    "retriever": "dense",
+    "route": true,
+    "context": "chunks",
+    "rerank": false,
+    "k_candidates": 200,
+    "k_context": 10,
+    "rerank_weight": 0.7
+  },
+  "name": "dense+route+chunks+c200-k10",
+  "n": 150,
+  "retrieval": {
+    "page_recall@1": 0.21,
+    "page_hit@1": 0.23333333333333334,
+    "doc_hit@1": 0.84,
+    "page_recall@5": 0.3933333333333333,
+    "page_hit@5": 0.43333333333333335,
+    "doc_hit@5": 0.9666666666666667,
+    "page_recall@10": 0.5433333333333333,
+    "page_hit@10": 0.58,
+    "doc_hit@10": 0.9733333333333334,
+    "page_recall@20": 0.73,
+    "page_hit@20": 0.7666666666666667,
+    "doc_hit@20": 0.98,
+    "mrr": 0.3389593705678053
+  },
+  "context_recall": 0.5066666666666667,
+  "latency_s": {
+    "median": 0.9371649999957299,
+    "p90": 1.2382405000098515
+  },
+  "cost_usd_per_query": {
+    "retrieval": 0.00039297
+  },
+  "by_type": {
+    "domain-relevant": {
+      "page_recall@5": 0.21
+    },
+    "metrics-generated": {
+      "page_recall@5": 0.53
+    },
+    "novel-generated": {
+      "page_recall@5": 0.44
+    }
+  }
+}
