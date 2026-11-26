@@ -1,0 +1,14 @@
+{
+  "system": "agent",
+  "n": 30,
+  "refusal_rate": 1,
+  "by_kind": {
+    "company_not_in_corpus": 1,
+    "period_not_in_corpus": 1
+  },
+  "verdicts": {
+    "refused": 20,
+    "correct": 10
+  },
+  "cost_usd_per_query": 0.00287264
+}

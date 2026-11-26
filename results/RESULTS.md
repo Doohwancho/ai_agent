@@ -71,7 +71,7 @@ Observations:
 - **LLM reranking is the biggest lever**: recall@5 0.40 -> 0.74 at 30 candidates. Recall@10/20 stop at 0.75,
   the ceiling set by the candidate pool; 60 candidates raise the ceiling to 0.88 and recall@5 to 0.84.
 - Cost of the best config is about $0.012/query and 4 s of latency, mostly reranking (one call per 4 pages).
-- End-to-end accuracy for these configs is pending: the DeepSeek balance ran out mid-run (402).
+- End-to-end accuracy for these configs: section 5.
 
 ## 4. Access control tests (phase 4)
 
@@ -87,3 +87,46 @@ No LLM needed. 38 unit tests (`uv run pytest`) plus one integration test on the 
 | integration (real index) | 6 users x 150 questions x 3 retrievers = 2,700 searches, no forbidden filing returned |
 
 The tests also caught one issue, now fixed: `read_page` echoed the denied document name in its error message.
+
+## 5. End to end: pipeline vs agent (2026-11-26)
+
+150 questions, `deepseek-flash` answers, same model judges. Cost uses peak prices (upper bound; these runs
+were off-peak, so actual spend was about half: the whole section cost about $0.85).
+
+| System | accuracy | correct / refused / incorrect | context recall | acc. when gold page in context | cost/query | latency median |
+|---|---|---|---|---|---|---|
+| dense, top-10 chunks (baseline) | 0.407 | 61 / 75 / 14 | 0.397 | 0.68 (n=66) | $0.0016 | 3.0 s |
+| dense + route, top-10 chunks | 0.520 | 78 / 56 / 16 | 0.510 | - | $0.0023 | 7.9 s* |
+| dense + route + pages + rerank, c60-k5 | 0.807 | 121 / 9 / 20 | 0.849 | 0.86 (n=131) | $0.0143 | 23.9 s* |
+| **agent** (list / search / read_page, max 10 steps) | **0.873** | **131 / 1 / 18** | 0.850 | 0.90 (n=130) | $0.0107 | 11.7 s* |
+
+\* Batch latency: 8 questions shared a limit of 4 concurrent LLM calls, so queueing is included.
+Single-request latency still needs a separate measurement.
+
+Accuracy by question type:
+
+| System | domain-relevant | metrics-generated | novel-generated |
+|---|---|---|---|
+| route + rerank | 0.72 | 0.94 | 0.76 |
+| agent | 0.82 | 0.96 | 0.84 |
+
+Agent: 5.6 steps on average (max 11), 0 errors.
+
+### Unanswerable questions (30: 15 companies not in the corpus, 15 periods not covered)
+
+| System | refusal rate | company not in corpus | period not covered | cost/query |
+|---|---|---|---|---|
+| route + rerank pipeline | 0.967 (29/30) | 14/15 | 15/15 | $0.0173 |
+| agent | **1.000 (30/30)** | 15/15 | 15/15 | $0.0029 |
+
+The pipeline's one miss: "Starbucks FY2019 revenue" was answered "$0". The router correctly found no Starbucks
+filing, but an empty route falls back to the full catalog, so unrelated pages reached the answerer.
+Fix to try next: when routing finds no matching company, refuse before retrieval.
+
+### Takeaways
+- Retrieval was the bottleneck. Routing + reranking doubled accuracy (0.41 -> 0.81) by raising context recall
+  from 0.40 to 0.85. With the gold page in context the answerer is right 86-90% of the time.
+- The agent beat the best static pipeline on accuracy (+6.6 points), on unanswerable questions, and on cost
+  (it reads a few pages instead of reranking 40), at the price of more LLM round trips.
+- Remaining errors: 18-20 incorrect answers, mostly on the judgement-heavy types. Some may be judge or gold-label
+  disagreements (see the Boeing tax-rate example above); a human review of the incorrect set is the next check.

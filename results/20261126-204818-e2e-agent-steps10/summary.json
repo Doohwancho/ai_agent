@@ -1,0 +1,57 @@
+{
+  "config": {
+    "type": "agent",
+    "max_steps": 10
+  },
+  "name": "agent-steps10",
+  "n": 150,
+  "retrieval": {
+    "page_recall@1": 0.54,
+    "page_hit@1": 0.62,
+    "doc_hit@1": 0.9266666666666666,
+    "page_recall@5": 0.8577777777777778,
+    "page_hit@5": 0.8733333333333333,
+    "doc_hit@5": 0.9666666666666667,
+    "page_recall@10": 0.8833333333333333,
+    "page_hit@10": 0.9,
+    "doc_hit@10": 0.9733333333333334,
+    "page_recall@20": 0.9155555555555556,
+    "page_hit@20": 0.9266666666666666,
+    "doc_hit@20": 0.98,
+    "mrr": 0.7277279691985574
+  },
+  "context_recall": 0.85,
+  "latency_s": {
+    "median": 11.705504950004979,
+    "p90": 33.81097029999364
+  },
+  "cost_usd_per_query": {
+    "retrieval": 0.0,
+    "answer": 0.010293113999999999,
+    "judge": 0.000379362
+  },
+  "by_type": {
+    "domain-relevant": {
+      "page_recall@5": 0.8033333333333333,
+      "accuracy": 0.82
+    },
+    "metrics-generated": {
+      "page_recall@5": 0.99,
+      "accuracy": 0.96
+    },
+    "novel-generated": {
+      "page_recall@5": 0.78,
+      "accuracy": 0.84
+    }
+  },
+  "accuracy": 0.8733333333333333,
+  "verdicts": {
+    "correct": 131,
+    "incorrect": 18,
+    "refused": 1
+  },
+  "citation_precision": 0.5661821958801825,
+  "citation_recall": 0.8433333333333334,
+  "accuracy_given_gold_in_context": 0.9,
+  "accuracy_given_gold_missing": 0.7
+}
