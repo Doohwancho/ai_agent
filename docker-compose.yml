@@ -1,0 +1,13 @@
+# Serve the API with the index built locally (data/ is mounted read-only, not baked into the image).
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    env_file: .env
+    volumes:
+      - ./data:/app/data:ro
+      - ./traces:/app/traces
+      # Reuse the host Hugging Face cache to skip the 2 GB model download: HF_CACHE_DIR=~/.cache/huggingface
+      - ${HF_CACHE_DIR:-models}:/models
+volumes:
+  models:

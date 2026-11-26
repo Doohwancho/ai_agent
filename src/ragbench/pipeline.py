@@ -79,12 +79,23 @@ Reply in json: {"scores": [{"page_id": 1, "score": 7}, ...]} with one entry per 
 
 
 class Pipeline:
-    def __init__(self, cfg: PipelineConfig, llm: LLM | None = None, store: ChunkStore | None = None, encoder=None):
+    def __init__(
+        self,
+        cfg: PipelineConfig,
+        llm: LLM | None = None,
+        store: ChunkStore | None = None,
+        encoder=None,
+        pages: dict | None = None,
+        dense: DenseSearch | None = None,
+        bm25: BM25Search | None = None,
+    ):
         self.cfg = cfg
         self.store = store or ChunkStore()
         self.llm = llm
-        self.dense = DenseSearch(self.store, encoder) if cfg.retriever in ("dense", "hybrid") else None
-        self.bm25 = BM25Search(self.store) if cfg.retriever in ("bm25", "hybrid") else None
+        uses_dense = cfg.retriever in ("dense", "hybrid")
+        uses_bm25 = cfg.retriever in ("bm25", "hybrid")
+        self.dense = (dense or DenseSearch(self.store, encoder)) if uses_dense else None
+        self.bm25 = (bm25 or BM25Search(self.store)) if uses_bm25 else None
         if cfg.retriever == "dense":
             self.search = self.dense
         elif cfg.retriever == "bm25":
@@ -93,8 +104,8 @@ class Pipeline:
             self.search = HybridSearch(self.dense, self.bm25)
         else:
             raise ValueError(cfg.retriever)
-        self.pages = None
-        if cfg.context == "pages" or cfg.rerank:
+        self.pages = pages
+        if self.pages is None and (cfg.context == "pages" or cfg.rerank):
             self.pages = {(p["doc"], p["page"]): p["text"] for p in read_jsonl(PAGES_PATH)}
         if (cfg.route or cfg.rerank) and llm is None:
             raise ValueError("routing and reranking need an LLM")

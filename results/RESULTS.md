@@ -72,3 +72,18 @@ Observations:
   the ceiling set by the candidate pool; 60 candidates raise the ceiling to 0.88 and recall@5 to 0.84.
 - Cost of the best config is about $0.012/query and 4 s of latency, mostly reranking (one call per 4 pages).
 - End-to-end accuracy for these configs is pending: the DeepSeek balance ran out mid-run (402).
+
+## 4. Access control tests (phase 4)
+
+No LLM needed. 38 unit tests (`uv run pytest`) plus one integration test on the real index.
+
+| Test | What it proves |
+|---|---|
+| 18 pipeline configs (dense/BM25/hybrid x route on/off x chunks/pages/rerank) | a query written to hit a forbidden filing returns only allowed filings; router catalog and rerank prompts never contain the forbidden filing or its secret text |
+| control test | without the ACL the same query ranks the forbidden filing first, so the attack is real |
+| agent | list/search/read/cite attempts on a forbidden filing return nothing forbidden in any tool result; forbidden citations are dropped |
+| API | 401 without a valid key; a user with no grants gets no LLM call; responses and traces stay clean; traces are private to their owner |
+| fail closed | if a forbidden page ever reaches the context, the request returns 500 before the answer model is called |
+| integration (real index) | 6 users x 150 questions x 3 retrievers = 2,700 searches, no forbidden filing returned |
+
+The tests also caught one issue, now fixed: `read_page` echoed the denied document name in its error message.

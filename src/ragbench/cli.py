@@ -43,6 +43,7 @@ def main() -> None:
     p.add_argument("--max-steps", type=int, default=10)
     p = sub.add_parser("eval-unanswerable", help="refusal rate on questions the corpus cannot answer")
     p.add_argument("--system", choices=["agent", "pipeline"], default="agent")
+    sub.add_parser("dev-keys", help="generate local API keys per user (hashes go in the ACL policy)")
     args = parser.parse_args()
 
     if args.cmd == "prepare":
@@ -65,3 +66,8 @@ def main() -> None:
         from ragbench.eval_agent import evaluate_unanswerable
 
         evaluate_unanswerable(args.system)
+    elif args.cmd == "dev-keys":
+        from ragbench.acl import DEV_KEYS_PATH, make_dev_keys
+
+        make_dev_keys()
+        print(f"wrote {DEV_KEYS_PATH} (git-ignored) and updated key hashes in the policy")

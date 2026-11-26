@@ -1,0 +1,85 @@
+{
+  "_comment": "Demo policy. Groups grant filings by company prefix (case-insensitive, prefix followed by '_'). '*' grants everything. Users without groups see nothing (deny by default).",
+  "groups": {
+    "all": [
+      "*"
+    ],
+    "consumer": [
+      "AMAZON",
+      "BESTBUY",
+      "COCACOLA",
+      "COSTCO",
+      "FOOTLOCKER",
+      "GENERALMILLS",
+      "KRAFTHEINZ",
+      "MGMRESORTS",
+      "NIKE",
+      "PEPSICO",
+      "ULTABEAUTY",
+      "WALMART"
+    ],
+    "tech_finance": [
+      "ACTIVISIONBLIZZARD",
+      "ADOBE",
+      "AMD",
+      "AMERICANEXPRESS",
+      "BLOCK",
+      "CORNING",
+      "JPMORGAN",
+      "MICROSOFT",
+      "NETFLIX",
+      "PAYPAL",
+      "VERIZON"
+    ],
+    "industrial_health": [
+      "3M",
+      "AES",
+      "AMCOR",
+      "AMERICANWATERWORKS",
+      "BOEING",
+      "CVSHEALTH",
+      "JOHNSON_JOHNSON",
+      "LOCKHEEDMARTIN",
+      "PFIZER"
+    ]
+  },
+  "users": {
+    "admin": {
+      "groups": [
+        "all"
+      ]
+    },
+    "alice": {
+      "groups": [
+        "consumer"
+      ]
+    },
+    "bob": {
+      "groups": [
+        "tech_finance"
+      ]
+    },
+    "carol": {
+      "groups": [
+        "industrial_health"
+      ]
+    },
+    "dave": {
+      "groups": [
+        "consumer",
+        "tech_finance"
+      ]
+    },
+    "mallory": {
+      "groups": []
+    }
+  },
+  "api_keys_sha256": {
+    "9c000b221e6524b24014a022bb9bbe1b16c6cd34ffec4da149be4c5d6bd1c292": "admin",
+    "556279b9b41dd36f9a8354f7d66f2ad7f48e13848ba7a919e95f42475ef7f45e": "alice",
+    "a0203165b3fbaa9ea95d012ac3f24786438b5dbbfb858e645d31c64fa8e3f2fb": "bob",
+    "6ab28dc433022a5c08fb75ccf3f1a05e9b181157b833924fe9687ea5ef3f225b": "carol",
+    "2e0756252df5aea270a9366eba066c624c953ff6087aacef732d31765aceffda": "dave",
+    "735277fa56dcab04fe9d8cc7033424b07be0f5bfa3721d642c3d497413d8d11a": "mallory"
+  }
+}

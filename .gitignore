@@ -5,3 +5,5 @@ __pycache__/
 data/
 results/*/per_question.jsonl
 .pytest_cache/
+config/dev_api_keys.json
+traces/

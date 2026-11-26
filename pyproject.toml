@@ -18,6 +18,9 @@ dependencies = [
     "requests>=2.32",
     "bm25s>=0.3.16",
     "pystemmer>=3.1.0",
+    "fastapi>=0.165.0",
+    "uvicorn>=0.54.0",
+    "httpx>=0.28.1",
 ]
 
 [project.scripts]
@@ -41,3 +44,6 @@ explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = ["integration: needs data/ and the BGE-M3 model"]
+addopts = "-m 'not integration'"

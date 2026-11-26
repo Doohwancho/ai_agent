@@ -158,7 +158,8 @@ class Agent:
 
     def tool_read_page(self, allowed, run: AgentRun, doc: str, page_index: int) -> dict:
         if doc not in set(self._visible(allowed)):
-            return {"error": f"document {doc!r} is not available"}
+            # Same reply for "forbidden" and "does not exist", and no echo of the name.
+            return {"error": "that document is not available"}
         text = self.pages.get((doc, int(page_index)))
         if text is None:
             return {"error": f"{doc} has no page_index {page_index}"}

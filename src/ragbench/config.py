@@ -8,7 +8,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]
+# Project root holding data/, config/, results/. Set RAGBENCH_ROOT when the package is installed elsewhere (Docker).
+ROOT = Path(os.getenv("RAGBENCH_ROOT") or Path(__file__).resolve().parents[2])
 load_dotenv(ROOT / ".env")
 
 DATA_DIR = ROOT / "data"
