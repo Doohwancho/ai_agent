@@ -62,7 +62,8 @@ class FakeStore:
 class FakeLLM:
     """Implements LLM.json_call and LLM.chat. Records every prompt it receives."""
 
-    def __init__(self, agent_script=None):
+    def __init__(self, agent_script=None, router_reply=None):
+        self.router_reply = router_reply
         self.s = LLMSettings(api_key="test", base_url="http://fake", model="fake", price_input=1.0, price_output=1.0)
         self.prompts: list[str] = []
         self.agent_script = list(agent_script or [])
@@ -70,7 +71,8 @@ class FakeLLM:
     def json_call(self, system, user, max_tokens=8000, retries=2, thinking=True):
         self.prompts.append(system + "\n" + user)
         if "select which company filings" in system:
-            data = {"docs": [FORBIDDEN, "ACME_2022_10K"]}  # tries to route to a forbidden filing
+            # Default: tries to route to a forbidden filing.
+            data = self.router_reply if self.router_reply is not None else {"company": "GLOBEX", "docs": [FORBIDDEN, "ACME_2022_10K"]}
         elif "judge how useful each page" in system:
             n = user.count("[page_id")
             data = {"scores": [{"page_id": i, "score": 10} for i in range(1, n + 1)]}

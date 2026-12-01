@@ -1,0 +1,13 @@
+{
+  "system": "pipeline",
+  "n": 30,
+  "refusal_rate": 1,
+  "by_kind": {
+    "company_not_in_corpus": 1,
+    "period_not_in_corpus": 1
+  },
+  "verdicts": {
+    "refused": 30
+  },
+  "cost_usd_per_query": 0.0076809999999999995
+}

@@ -5,6 +5,7 @@ Every stage records its latency, tokens and cost so runs can be compared on one 
 
 from __future__ import annotations
 
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
@@ -52,6 +53,7 @@ class Retrieval:
     ranked_pages: list[tuple[str, int]]
     context: list[ContextItem]
     routed_docs: list[str] | None = None
+    routed_company_missing: str | None = None  # router saw a company with no filing in the catalog
     latency_s: dict = field(default_factory=dict)
     cost_usd: float = 0.0
     tokens_in: int = 0
@@ -67,15 +69,40 @@ Rules:
 - Match the company. If the question names a fiscal year or quarter, prefer filings for that period;
   a 10-K for year Y also covers comparisons with Y-1 and Y-2.
 - If the period is unclear, include all filings of that company.
-- If no company in the catalog matches, return an empty list.
+- "company" is the company the question asks about, as written in the question, or null if the
+  question names no company.
+- If the question names a company that has no filing in the catalog, return an empty docs list.
 
-Reply in json: {"docs": ["NAME", ...]}"""
+Reply in json: {"company": "NAME OR null", "docs": ["NAME", ...]}"""
 
 RERANK_SYSTEM = """You judge how useful each page is for answering a question about a company filing.
 Score each page from 0 to 10:
 10 = contains the exact figures or statements needed; 5 = related but incomplete; 0 = irrelevant.
 
 Reply in json: {"scores": [{"page_id": 1, "score": 7}, ...]} with one entry per page."""
+
+
+def _norm_name(s: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", s.upper())
+
+
+def company_docs(company: str, catalog: list[str]) -> set[str]:
+    """Filings whose company part matches `company`, ignoring case, spaces and punctuation.
+
+    Document names are COMPANY_YEAR..., e.g. JOHNSON_JOHNSON_2022_10K. Names of 3+ characters also
+    match as a prefix in either direction ("JPMorgan Chase" matches JPMORGAN_*); shorter names
+    ("3M") must match exactly, so "AM" does not pick up AMD or AMCOR.
+    """
+    want = _norm_name(company)
+    out = set()
+    for doc in catalog:
+        m = re.match(r"(.+?)_\d{4}", doc)
+        have = _norm_name(m.group(1) if m else doc.split("_")[0])
+        if not want or not have:
+            continue
+        if want == have or (min(len(want), len(have)) >= 3 and (want.startswith(have) or have.startswith(want))):
+            out.add(doc)
+    return out
 
 
 class Pipeline:
@@ -117,10 +144,28 @@ class Pipeline:
         user = "Catalog:\n" + "\n".join(catalog) + f"\n\nQuestion: {question}"
         r = self.llm.json_call(ROUTER_SYSTEM, user, max_tokens=1000, thinking=False)
         self._account(out, r)
-        picked = [d for d in r.data.get("docs", []) if d in set(catalog)]
+        if "error" in r.data:
+            # The router call failed: search everything the user may see rather than nothing.
+            out.routed_docs = None
+            return allowed_docs
+        picked = [d for d in r.data.get("docs") or [] if d in set(catalog)]
         out.routed_docs = picked
-        # An empty or failed route falls back to the full (allowed) catalog rather than nothing.
-        return set(picked) if picked else allowed_docs
+        if picked:
+            return set(picked)
+        company = r.data.get("company")
+        if isinstance(company, str) and company.strip() and company.strip().lower() != "null":
+            # The LLM router sometimes names the company but returns no filings even when they
+            # exist, so check the catalog by name before concluding the company is missing.
+            by_name = company_docs(company, catalog)
+            if by_name:
+                out.routed_docs = sorted(by_name)
+                return by_name
+            # A named company with no filing here (or none this user may see): search nothing,
+            # so the answerer refuses instead of answering from another company's pages.
+            out.routed_company_missing = company.strip()
+            return set()
+        # No company named in the question: fall back to everything the user may see.
+        return allowed_docs
 
     def rerank(self, question: str, items: list[ContextItem], out: Retrieval) -> list[ContextItem]:
         if not items:

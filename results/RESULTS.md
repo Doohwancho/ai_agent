@@ -121,7 +121,7 @@ Agent: 5.6 steps on average (max 11), 0 errors.
 
 The pipeline's one miss: "Starbucks FY2019 revenue" was answered "$0". The router correctly found no Starbucks
 filing, but an empty route falls back to the full catalog, so unrelated pages reached the answerer.
-Fix to try next: when routing finds no matching company, refuse before retrieval.
+Fixed in section 6.
 
 ### Takeaways
 - Retrieval was the bottleneck. Routing + reranking doubled accuracy (0.41 -> 0.81) by raising context recall
@@ -130,3 +130,33 @@ Fix to try next: when routing finds no matching company, refuse before retrieval
   (it reads a few pages instead of reranking 40), at the price of more LLM round trips.
 - Remaining errors: 18-20 incorrect answers, mostly on the judgement-heavy types. Some may be judge or gold-label
   disagreements (see the Boeing tax-rate example above); a human review of the incorrect set is the next check.
+
+## 6. Fix: empty routes (2026-12-01)
+
+**Bug.** An empty route always fell back to searching every filing, so "Starbucks FY2019 revenue" (no Starbucks
+filing exists) was answered "$0" from other companies' pages.
+
+**Why not just refuse on an empty route.** Two answerable questions route empty because they name no company
+(e.g. "Were there any board member nominees who had substantially more votes against...?"). Refusing on every
+empty route would lose them.
+
+**Fix.** The router now also returns the company named in the question:
+- filings matched -> search them;
+- a company is named but the router returned no filings -> look the name up in the catalog in code
+  (case, spaces and punctuation ignored); if filings exist, search them, otherwise retrieve nothing and refuse
+  without calling the answerer;
+- no company named, or the router call failed -> search everything the user may see (as before).
+
+The catalog lookup was added after a first version of the fix refused an answerable Pfizer question: the router
+named "Pfizer" but returned an empty list, although Pfizer filings exist. Because the router only sees filings
+the user may access, a company outside the user's ACL is also treated as "no filing".
+
+| Run (route + pages + rerank, c60-k5) | accuracy | correct / refused / incorrect | refusal on 30 unanswerable |
+|---|---|---|---|
+| before the fix | 0.807 | 121 / 9 / 20 | 29 / 30 |
+| first fix (refuse when a named company has no routed filing) | 0.807 | 121 / 10 / 19 | 30 / 30 |
+| **final fix (+ catalog name lookup)** | **0.813** | 122 / 8 / 20 | **30 / 30** |
+
+**Run-to-run noise.** Between the first two rows, 12 of 150 verdicts changed although only one question's routing
+changed: routing, reranking and answering are all LLM calls and are not deterministic. Differences of about
++-3 points between single runs of the same config are noise; comparing configs properly needs repeated runs.

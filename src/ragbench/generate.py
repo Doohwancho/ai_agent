@@ -39,7 +39,13 @@ def format_context(hits: Sequence) -> str:
     return "\n\n".join(blocks)
 
 
+NO_CONTEXT_ANSWER = "No relevant filing was found for this question in the available documents."
+
+
 def answer(llm: LLM, question: str, hits: Sequence) -> LLMResult:
+    if not hits:
+        # Nothing retrieved (e.g. the company has no filing): refuse without an LLM call.
+        return LLMResult({"answer": NO_CONTEXT_ANSWER, "answerable": False, "citations": []}, 0, 0, 0.0, 0.0)
     user = f"Excerpts:\n\n{format_context(hits)}\n\nQuestion: {question}"
     return llm.json_call(ANSWER_SYSTEM, user)
 
