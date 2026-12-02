@@ -16,6 +16,7 @@ from ragbench.config import QUESTIONS_PATH, RESULTS_DIR, ROOT
 from ragbench.data import read_jsonl, write_jsonl
 from ragbench.evaluate import KS, finish
 from ragbench.generate import answer, judge
+from ragbench.guide import guide_enabled, run_tag
 from ragbench.llm import LLM
 from ragbench.metrics import page_metrics
 from ragbench.pipeline import Pipeline, PipelineConfig
@@ -66,7 +67,7 @@ def evaluate_agent(limit: int | None = None, workers: int = 6, max_steps: int = 
 
     with ThreadPoolExecutor(workers) as pool:
         rows = list(tqdm(pool.map(work, questions), total=len(questions), desc="agent"))
-    summary = finish(rows, f"agent-steps{max_steps}", {"type": "agent", "max_steps": max_steps}, True)
+    summary = finish(rows, f"agent-steps{max_steps}", {"type": "agent", "max_steps": max_steps, "guide": guide_enabled()}, True, run_tag())
     steps = [r["agent_steps"] for r in rows]
     print(f"agent steps: mean {mean(steps):.1f}, median {median(steps)}, max {max(steps)}; errors {sum(1 for r in rows if r['agent_error'])}")
     return summary

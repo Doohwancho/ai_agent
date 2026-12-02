@@ -14,6 +14,7 @@ from openai import APIStatusError
 
 from ragbench.config import PAGES_PATH
 from ragbench.data import read_jsonl
+from ragbench.guide import with_guide
 from ragbench.llm import LLM
 from ragbench.retrievers import ChunkStore, DenseSearch
 
@@ -174,7 +175,7 @@ class Agent:
         run = AgentRun()
         t0 = time.perf_counter()
         visible = set(self._visible(allowed_docs))
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+        messages = [{"role": "system", "content": with_guide(SYSTEM)}, {"role": "user", "content": question}]
         s = self.llm.s
         done = False
         try:

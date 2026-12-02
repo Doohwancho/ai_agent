@@ -14,6 +14,12 @@ Results and analysis: [`results/RESULTS.md`](results/RESULTS.md). Every run is a
 | 3. Agentic RAG | Tool-calling agent (list_documents / search / read_page / submit_answer), refusal on unanswerable questions, 30-question unanswerable set | `agent.py`, `eval_agent.py`, `evalsets/` |
 | 4. Enterprise | Deny-by-default document ACL enforced inside search, routing, reranking, agent tools and citations; fail-closed check; FastAPI with API keys; per-request traces; Docker | `acl.py`, `service.py`, `api.py`, `tracing.py`, `Dockerfile` |
 
+## Financial conventions guide
+`prompts/finance_conventions.md` holds general calculation rules (attributable net income, EBITDA without
+content amortization, quick ratio, fiscal-year naming, ...). It is appended to the answering prompts of the
+pipeline and the agent, never to the judge. It holds formulas only, no per-question answers.
+Turn it off with `RAGBENCH_GUIDE=0` to compare; run names get a `+guide` suffix when it is on.
+
 ## Setup
 ```bash
 uv sync                      # PyTorch CUDA 12.8 wheels (RTX 50xx); CPU works too, just slower to index

@@ -16,6 +16,7 @@ RUN uv export --frozen --no-dev --no-hashes --no-emit-project -o /tmp/req.txt \
 
 COPY src ./src
 COPY config ./config
+COPY prompts ./prompts
 RUN uv pip install --no-cache --no-deps .
 
 RUN useradd --create-home app && mkdir -p /models /app/traces && chown -R app /models /app/traces

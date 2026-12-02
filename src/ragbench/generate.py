@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
+from ragbench.guide import with_guide
 from ragbench.llm import LLM, LLMResult
 
 ANSWER_SYSTEM = """You answer questions about company financial filings using ONLY the provided excerpts.
@@ -47,7 +48,7 @@ def answer(llm: LLM, question: str, hits: Sequence) -> LLMResult:
         # Nothing retrieved (e.g. the company has no filing): refuse without an LLM call.
         return LLMResult({"answer": NO_CONTEXT_ANSWER, "answerable": False, "citations": []}, 0, 0, 0.0, 0.0)
     user = f"Excerpts:\n\n{format_context(hits)}\n\nQuestion: {question}"
-    return llm.json_call(ANSWER_SYSTEM, user)
+    return llm.json_call(with_guide(ANSWER_SYSTEM), user)
 
 
 def judge(llm: LLM, question: str, gold: str, predicted: str) -> LLMResult:

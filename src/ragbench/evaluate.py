@@ -21,6 +21,7 @@ from tqdm import tqdm
 from ragbench.config import QUESTIONS_PATH, RESULTS_DIR
 from ragbench.data import read_jsonl, write_jsonl
 from ragbench.generate import answer, judge, parse_citations
+from ragbench.guide import guide_enabled, run_tag
 from ragbench.llm import LLM
 from ragbench.metrics import average, page_metrics
 from ragbench.pipeline import Pipeline, PipelineConfig, config_to_dict
@@ -91,7 +92,9 @@ def evaluate(
 
     with ThreadPoolExecutor(workers) as pool:
         rows = list(tqdm(pool.map(work, questions), total=len(questions), desc=cfg.name))
-    return finish(rows, cfg.name, config_to_dict(cfg), answer_questions, tag)
+    if answer_questions:
+        tag = run_tag() + tag
+    return finish(rows, cfg.name, {**config_to_dict(cfg), "guide": guide_enabled()}, answer_questions, tag)
 
 
 def finish(rows: list[dict], name: str, config: dict, answered: bool, tag: str = "") -> dict:
